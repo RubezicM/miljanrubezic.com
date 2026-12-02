@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { Avatar } from "@readyplayerme/visage";
 import { useEffect, useState, useCallback } from "react";
+import AvatarErrorBoundary from "@/components/AvatarErrorBoundary";
 
 const animations = {
   standing_idle: {
@@ -47,43 +48,47 @@ const AvatarPhoto = ({
       <div
         className={`h-[264px] w-[264px] xl:w-[430px] xl:h-[430px] absolute ${loaded ? "opacity-100" : "opacity-0"} transition-opacity duration-500`}
       >
-        <Avatar
-          modelSrc="/assets/avatar/avatar.glb"
-          cameraInitialDistance={0.85}
-          onLoaded={() => handleModelLoaded()}
-          shadows={false}
-          idleRotation={false}
-          cameraTarget={2.35}
-          fillLightColor={hovered ? "rgba(1,153,203,7)" : "#fff"}
-          fillLightIntensity={4.9}
-          backLightColor={hovered ? "rgba(1,153,203,45)" : "#fff"}
-          backLightIntensity={1.67}
-          keyLightColor={"#fff"}
-          keyLightIntensity={0.67}
-          scale={1.4}
-          headMovement={true}
-          animations={animations}
-          activeAnimation={currentAnimation}
-          emotion={{
-            browInnerUp: 0.5,
-            browOuterUpLeft: 0.37,
-            browOuterUpRight: 0.49,
-            eyeSquintLeft: 0.65,
-            eyeSquintRight: 0.65,
-            mouthShrugUpper: 0.47,
-            mouthSmileLeft: 0.67,
-            mouthSmileRight: 0.656,
-            jawOpen: 0.125,
-          }}
-          style={{
-            zIndex: 9999999999,
-            position: "absolute",
-            left: "-10px",
-            top: 0,
-            pointerEvents: "none",
-          }}
-          className="rounded-full"
-        />
+        <AvatarErrorBoundary>
+          <Avatar
+            modelSrc="/assets/avatar/avatar.glb"
+            // self-hosted: visage's default preset loads from files.readyplayer.me, which no longer resolves
+            environment="/assets/avatar/environment/studio.hdr"
+            cameraInitialDistance={0.85}
+            onLoaded={() => handleModelLoaded()}
+            shadows={false}
+            idleRotation={false}
+            cameraTarget={2.35}
+            fillLightColor={hovered ? "rgba(1,153,203,7)" : "#fff"}
+            fillLightIntensity={4.9}
+            backLightColor={hovered ? "rgba(1,153,203,45)" : "#fff"}
+            backLightIntensity={1.67}
+            keyLightColor={"#fff"}
+            keyLightIntensity={0.67}
+            scale={1.4}
+            headMovement={true}
+            animations={animations}
+            activeAnimation={currentAnimation}
+            emotion={{
+              browInnerUp: 0.5,
+              browOuterUpLeft: 0.37,
+              browOuterUpRight: 0.49,
+              eyeSquintLeft: 0.65,
+              eyeSquintRight: 0.65,
+              mouthShrugUpper: 0.47,
+              mouthSmileLeft: 0.67,
+              mouthSmileRight: 0.656,
+              jawOpen: 0.125,
+            }}
+            style={{
+              zIndex: 9999999999,
+              position: "absolute",
+              left: "-10px",
+              top: 0,
+              pointerEvents: "none",
+            }}
+            className="rounded-full"
+          />
+        </AvatarErrorBoundary>
       </div>
 
       {/* Circle */}
