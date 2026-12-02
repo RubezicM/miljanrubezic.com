@@ -52,7 +52,7 @@ const AvatarPhoto = ({
         <AvatarErrorBoundary>
           <Avatar
             modelSrc="/assets/avatar/avatar.glb"
-            // self-hosted: visage's default preset loads from files.readyplayer.me, which no longer resolves
+            // local file, the default one on readyplayer.me is gone
             environment="/assets/avatar/environment/studio.hdr"
             cameraInitialDistance={0.85}
             onLoaded={() => handleModelLoaded()}

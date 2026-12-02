@@ -13,18 +13,14 @@ import {
 } from "three";
 
 /**
- * Makes the Ready Player Me avatar follow the mouse cursor anywhere on the page:
- * the head, neck and upper chest turn towards it with a lag, the eyes cover the rest.
- *
- * Render it as a child of visage's <Avatar>. The rotations are applied in scene.onBeforeRender,
- * i.e. after every useFrame callback (including visage's animation mixer, which overwrites the
- * bones each frame) and before skinning, and they are added on top of the animated pose,
- * so the FBX animation keeps playing underneath.
+ * Avatar follows the cursor with its eyes, head, neck and chest.
+ * Render as a child of <Avatar>. Rotations are added on top of the animation in
+ * scene.onBeforeRender, which runs after visage's animation mixer.
  */
 
 const DEG = Math.PI / 180;
 
-// total head turn range, split across the chain (shares add up to 1)
+// head turn range, split across the bones
 const MAX_YAW = 45 * DEG;
 const MAX_PITCH = 20 * DEG;
 const CHAIN = [
@@ -33,25 +29,23 @@ const CHAIN = [
   { bone: "Head", share: 0.5, lambda: 4 },
 ] as const;
 
-// the eyes only make up what the (lagging, clamped) head doesn't cover; kept small so it never looks like side-eye
+// kept small, otherwise it looks creepy
 const EYE_MAX_YAW = 14 * DEG;
 const EYE_MAX_PITCH = 9 * DEG;
 const EYE_LAMBDA = 10;
 const SACCADE_AMPLITUDE = 0.4 * DEG;
 
-const IDLE_AFTER_MS = 4000; // no pointer activity → look back at the viewer
+const IDLE_AFTER_MS = 4000; // then look back at the viewer
 const WEIGHT_LAMBDA = 2;
-// the cursor is projected onto a plane this far from the face towards the camera (0 = face, 1 = camera)
+// where the cursor sits between face (0) and camera (1)
 const CURSOR_PLANE_DEPTH = 0.5;
 
-// soft clamp: linear near zero, eases into ±max instead of hitting a hard stop
+// clamp that eases into ±max
 const softClamp = (v: number, max: number) => max * Math.tanh(v / max);
 
 type LookState = { yaw: number; pitch: number };
 
-// `base` is the bone's pose before our offset, `applied` the pose we left it in last frame.
-// If the animation clip has no track for a bone (e.g. the eyes), the mixer never resets it,
-// so we restore `base` ourselves instead of stacking offsets frame after frame.
+// bones the animation doesn't move (the eyes) are reset to `base`, so offsets don't stack up
 type TrackedBone = { bone: Object3D; base: Quaternion; applied: Quaternion };
 type Bones = {
   root: Object3D;
@@ -66,6 +60,12 @@ const beginBone = (b: TrackedBone) => {
 };
 const endBone = (b: TrackedBone) => {
   b.applied.copy(b.bone.quaternion);
+};
+
+const isInScene = (obj: Object3D, scene: Object3D) => {
+  for (let o: Object3D | null = obj; o; o = o.parent)
+    if (o === scene) return true;
+  return false;
 };
 
 const findBones = (scene: Object3D): Bones | null => {
@@ -97,7 +97,7 @@ const AvatarLookAtCursor = () => {
   const pointer = useRef({ x: 0, y: 0, seen: false, lastMove: 0, left: false });
   const reducedMotion = useRef(false);
 
-  // window-wide pointer tracking: the avatar canvas itself has pointer-events: none
+  // track the cursor on the whole page
   useEffect(() => {
     const p = pointer.current;
     const onMove = (e: PointerEvent) => {
@@ -133,7 +133,7 @@ const AvatarLookAtCursor = () => {
     };
   }, []);
 
-  // scratch objects, reused every frame to avoid allocations
+  // reused every frame
   const tmp = useMemo(
     () => ({
       raycaster: new Raycaster(),
@@ -169,11 +169,10 @@ const AvatarLookAtCursor = () => {
       saccade: { yaw: 0, pitch: 0, next: 0 },
     };
 
-    // rotate `bone` by (yaw, pitch) given in root (character) space, on top of its current local rotation
+    // rotate a bone around the body's axes
     const rotateInRootSpace = (bone: Object3D, yaw: number, pitch: number) => {
       t.euler.set(pitch, yaw, 0, "YXZ");
       t.offset.setFromEuler(t.euler);
-      // change = parentWorld⁻¹ · rootWorld maps root-space rotations into the bone's parent space
       bone.parent!.getWorldQuaternion(t.parentQ);
       t.change.copy(t.parentQ).invert().multiply(t.rootQ);
       t.offset.premultiply(t.change).multiply(t.change.invert());
@@ -181,10 +180,11 @@ const AvatarLookAtCursor = () => {
     };
 
     const apply = () => {
-      if (!bones) bones = findBones(scene);
-      if (!bones) return; // model not loaded yet, or not a standard RPM rig
+      // visage replaces the model after loading, so look the bones up again
+      if (!bones || !isInScene(bones.root, scene)) bones = findBones(scene);
+      if (!bones) return;
       const now = performance.now();
-      // clamp: avoid jumps after the tab was in the background; ~0 when rendered twice in a frame
+      // no jump after the tab was in the background
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       const p = pointer.current;
@@ -203,13 +203,12 @@ const AvatarLookAtCursor = () => {
         dt,
       );
 
-      // --- where to look: the cursor projected in front of the face, or the viewer when idle
+      // target: the cursor, or the viewer when idle
       const active = p.seen && !p.left && now - p.lastMove < IDLE_AFTER_MS;
       t.target.copy(t.camPos);
       if (active) {
         const rect = gl.domElement.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
-          // may fall far outside ±1 when the cursor is away from the avatar, which is intended
           t.ndc.set(
             ((p.x - rect.left) / rect.width) * 2 - 1,
             -((p.y - rect.top) / rect.height) * 2 + 1,
@@ -223,7 +222,7 @@ const AvatarLookAtCursor = () => {
         }
       }
 
-      // --- head chain: yaw/pitch from the head to the target in character space
+      // head, neck and chest
       t.dir
         .subVectors(t.target, t.headPos)
         .applyQuaternion(t.parentQ.copy(t.rootQ).invert());
@@ -244,7 +243,7 @@ const AvatarLookAtCursor = () => {
         endBone(bones!.chain[i]);
       });
 
-      // --- eyes: one shared gaze direction (no cross-eye), measured from the head's current pose
+      // eyes: same direction for both
       if (active && now > s.saccade.next) {
         s.saccade.yaw = (Math.random() * 2 - 1) * SACCADE_AMPLITUDE;
         s.saccade.pitch = (Math.random() * 2 - 1) * SACCADE_AMPLITUDE * 0.6;
@@ -268,7 +267,6 @@ const AvatarLookAtCursor = () => {
       );
       s.eyes.yaw = MathUtils.damp(s.eyes.yaw, eyeYaw, EYE_LAMBDA, dt);
       s.eyes.pitch = MathUtils.damp(s.eyes.pitch, eyePitch, EYE_LAMBDA, dt);
-      // eyes are children of Head, so the offset is applied directly in the head's space
       t.euler.set(s.eyes.pitch * s.weight, s.eyes.yaw * s.weight, 0, "YXZ");
       t.offset.setFromEuler(t.euler);
       bones.eyes.forEach((e) => {
@@ -276,7 +274,7 @@ const AvatarLookAtCursor = () => {
         endBone(e);
       });
 
-      // the renderer already updated world matrices before this hook; refresh them for skinning
+      // update matrices so the mesh follows the bones
       bones.root.updateMatrixWorld(true);
     };
 

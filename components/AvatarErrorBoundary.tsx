@@ -11,7 +11,7 @@ interface State {
   hasError: boolean;
 }
 
-// Keeps a 3D/WebGL failure (missing asset, unsupported GPU...) from taking down the whole page.
+// If the 3D avatar fails, hide it instead of crashing the page.
 class AvatarErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
 
