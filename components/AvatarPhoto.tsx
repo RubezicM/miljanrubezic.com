@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Avatar } from "@readyplayerme/visage";
 import { useEffect, useState, useCallback } from "react";
 import AvatarErrorBoundary from "@/components/AvatarErrorBoundary";
+import AvatarLookAtCursor from "@/components/AvatarLookAtCursor";
 
 const animations = {
   standing_idle: {
@@ -65,7 +66,6 @@ const AvatarPhoto = ({
             keyLightColor={"#fff"}
             keyLightIntensity={0.67}
             scale={1.4}
-            headMovement={true}
             animations={animations}
             activeAnimation={currentAnimation}
             emotion={{
@@ -87,7 +87,9 @@ const AvatarPhoto = ({
               pointerEvents: "none",
             }}
             className="rounded-full"
-          />
+          >
+            <AvatarLookAtCursor />
+          </Avatar>
         </AvatarErrorBoundary>
       </div>
 
