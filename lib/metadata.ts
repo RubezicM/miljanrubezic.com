@@ -8,8 +8,9 @@ export function generateMetadataObject(
   seo: ComponentSharedSeo | null | undefined,
   defaultValues?: DefaultValues,
 ): Metadata {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL || "https://miljanrubezic.com/";
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_BASE_URL || "https://miljanrubezic.com"
+  ).replace(/\/+$/, "");
   const locale = "en";
 
   const localeDefaults = {
@@ -83,6 +84,9 @@ export function generateMetadataObject(
       shortcut: [{ url: "/favicon.ico" }],
     },
     manifest: "/site.webmanifest",
+    alternates: {
+      canonical: seo?.canonicalURL || `${baseUrl}/`,
+    },
 
     // Open Graph
     openGraph: {
