@@ -6,7 +6,7 @@ import Hero from "@/components/Hero";
 import Nav from "@/components/Nav";
 import Services from "@/components/Services";
 import Stage from "@/components/Stage";
-import Work from "@/components/Work";
+// import Work from "@/components/Work";
 import { getContent } from "@/lib/strapi";
 
 /** Look for new text in Strapi at most once an hour. */
@@ -26,7 +26,8 @@ export default async function Home() {
       <main>
         <Hero person={person} />
         <About about={about} />
-        <Work />
+        {/* "Things I've built" is hidden for now. To bring it back, uncomment this, its import and its link in Nav.tsx. */}
+        {/* <Work /> */}
         <Experience jobs={jobs} />
         <Services services={services} skills={skills} />
         <Contact person={person} />

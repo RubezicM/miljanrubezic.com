@@ -5,7 +5,7 @@ import Logo from "./Logo";
 
 /** Label, section, and the underline while that section is on screen: its colour, strong enough to see on its own background. */
 const links = [
-  ["Work", "#work", "var(--story)"], // the chosen project's colour, set in Work.tsx
+  // ["Work", "#work", "var(--story)"], // the chosen project's colour, set in Work.tsx
   ["Experience", "#experience", "#f2a200"],
   ["Services", "#services", "#ff5a2b"],
   ["Contact", "#contact", "#6540dc"],

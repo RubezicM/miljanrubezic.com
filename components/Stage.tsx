@@ -25,11 +25,11 @@ function placeFor(w: World, dusk: boolean): Pose {
 }
 
 /**
- * He stands beside the hero and about text, sinks out of frame before the work section arrives
+ * He stands beside the hero and about text, sinks out of frame before the next section arrives
  * (on phones he simply scrolls away with the hero),
  * and rises again for contact (later on phones, where the contact links pass through his spot first).
  */
-function poseFor(w: World, work: HTMLElement, contact: HTMLElement): Pose | null {
+function poseFor(w: World, next: HTMLElement, contact: HTMLElement): Pose | null {
   const c = contact.getBoundingClientRect().top / w.h;
   if (c < 1) {
     const place = placeFor(w, true);
@@ -37,7 +37,7 @@ function poseFor(w: World, work: HTMLElement, contact: HTMLElement): Pose | null
   }
   const place = placeFor(w, false);
   if (stacked(w)) return w.scroll < w.h ? { ...place, y: place.y - w.scroll } : null;
-  const leave = smooth((1.02 - work.getBoundingClientRect().top / w.h) / 0.5);
+  const leave = smooth((1.02 - next.getBoundingClientRect().top / w.h) / 0.5);
   return leave < 1 ? { ...place, y: place.y + leave * w.h * 0.95 } : null;
 }
 
@@ -68,7 +68,7 @@ export default function Stage() {
     const el = canvas.current!;
     const lenis = new Lenis({ lerp: 0.11, anchors: true });
     const hero = document.getElementById("top")!;
-    const work = document.getElementById("work")!;
+    const next = (document.getElementById("work") ?? document.getElementById("experience"))!; // the work section can be hidden
     const contact = document.getElementById("contact")!;
     const casting = [...document.querySelectorAll<HTMLElement>("[data-cast]")];
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,7 +80,10 @@ export default function Stage() {
     const nav = document.querySelector<HTMLElement>(".nav")!;
     const css = getComputedStyle(document.documentElement);
     const morning = rgb(css.getPropertyValue("--morning").trim());
-    const day = DAY.map(([id, name]) => ({ el: document.getElementById(id)!, color: rgb(css.getPropertyValue(name).trim()) }));
+    const day = DAY.flatMap(([id, name]) => {
+      const el = document.getElementById(id);
+      return el ? [{ el, color: rgb(css.getPropertyValue(name).trim()) }] : [];
+    });
     const born = performance.now();
 
     const resize = () => {
@@ -196,7 +199,7 @@ export default function Stage() {
     }, 60);
 
     const removeAvatar = addTick(() => {
-      const pose = poseFor(w, work, contact);
+      const pose = poseFor(w, next, contact);
       avatar?.render(w, pose);
       // On phones his shirt dissolves where the hero ends, so it never sits behind the about text.
       let mask = "";
