@@ -187,6 +187,31 @@ main > section > * { position: relative; z-index: 4; }
 @container (max-width: 1039px) { .handle span { top: 50%; left: calc(50% + 34px); translate: 0 -50%; } }
 .skills { display: flex; flex-wrap: wrap; gap: 0 0.38em; margin-top: clamp(70px, 13svh, 140px); font-size: clamp(38px, 6.6vw, 112px); font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; }
 
+/* ---------- cookies ---------- */
+html #cc-main {
+  font-family: inherit;
+  --cc-z-index: 30;
+  --cc-modal-border-radius: 22px;
+  --cc-btn-border-radius: 99px;
+  --cc-bg: #fff;
+  --cc-primary-color: var(--ink);
+  --cc-secondary-color: var(--soft);
+  --cc-btn-primary-bg: var(--ink);
+  --cc-btn-primary-border-color: var(--ink);
+  --cc-btn-primary-hover-bg: #2c3c5c;
+  --cc-btn-primary-hover-border-color: #2c3c5c;
+  --cc-btn-secondary-bg: #fff;
+  --cc-btn-secondary-color: var(--ink);
+  --cc-btn-secondary-border-color: var(--ink);
+  --cc-btn-secondary-hover-bg: var(--morning);
+  --cc-btn-secondary-hover-color: var(--ink);
+  --cc-btn-secondary-hover-border-color: var(--ink);
+  --cc-toggle-on-bg: #c2410c;
+  --cc-overlay-bg: rgb(23 35 58 / 0.55);
+}
+@media (min-width: 641px) { html #cc-main .pm--box { height: auto; } }
+.cookie-settings { margin-left: 16px; text-decoration: underline; text-underline-offset: 0.2em; }
+
 /* ---------- contact ---------- */
 .contact { height: 100svh; min-height: 560px; padding: 90px var(--pad) 40px; display: flex; flex-direction: column; justify-content: center; }
 .contact h2 { font-size: min(19vw, 37svh); line-height: 0.9; letter-spacing: -0.055em; margin-left: -0.03em; }

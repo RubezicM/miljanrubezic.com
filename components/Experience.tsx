@@ -1,12 +1,12 @@
 "use client";
 import { useRef } from "react";
-import { jobs } from "@/content/site";
+import type { Content } from "@/lib/strapi";
 import { useTick } from "@/lib/useTick";
 import { clamp } from "@/lib/world";
 import Rich from "./Rich";
 import { useSunClaim } from "./useSunClaim";
 
-export default function Experience() {
+export default function Experience({ jobs }: Pick<Content, "jobs">) {
   const root = useRef<HTMLElement>(null);
   const line = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
@@ -36,7 +36,7 @@ export default function Experience() {
         <ol>
           {jobs.map((job, i) => (
             <li
-              key={job.company}
+              key={`${job.company} ${job.years} ${job.position}`}
               ref={(n) => {
                 items.current[i] = n;
               }}

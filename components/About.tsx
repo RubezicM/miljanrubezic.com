@@ -1,13 +1,12 @@
 "use client";
-import { useRef } from "react";
-import { about } from "@/content/site";
+import { useMemo, useRef } from "react";
+import type { Content } from "@/lib/strapi";
 import { useTick } from "@/lib/useTick";
 import { clamp, lerp } from "@/lib/world";
 import { useSunClaim } from "./useSunClaim";
 
-const words = about.split(" ");
-
-export default function About() {
+export default function About({ about }: Pick<Content, "about">) {
+  const words = useMemo(() => about.split(" "), [about]);
   const root = useRef<HTMLElement>(null);
   const text = useRef<HTMLParagraphElement>(null);
   const spans = useRef<(HTMLSpanElement | null)[]>([]);

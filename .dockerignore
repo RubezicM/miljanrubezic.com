@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-*
+.git
+.github
+.idea
+.vscode
+.env*
+*.tsbuildinfo
+Dockerfile
+.dockerignore

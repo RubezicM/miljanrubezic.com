@@ -39,10 +39,19 @@ const art = [
   </g>,
 ];
 
-export default function ServiceArt({ index }: { index: number }) {
+/** Finds the picture by the service's title, so the order in Strapi doesn't matter. */
+function pick(title: string, index: number) {
+  if (/wordpress/i.test(title)) return 2;
+  if (/\b(ui|ux)\b/i.test(title)) return 3;
+  if (/full.?stack/i.test(title)) return 1;
+  if (/front.?end/i.test(title)) return 0;
+  return index % art.length;
+}
+
+export default function ServiceArt({ title, index }: { title: string; index: number }) {
   return (
     <svg className="art" viewBox="0 0 120 120" aria-hidden="true">
-      {art[index]}
+      {art[pick(title, index)]}
     </svg>
   );
 }

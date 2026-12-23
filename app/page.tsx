@@ -7,8 +7,13 @@ import Nav from "@/components/Nav";
 import Services from "@/components/Services";
 import Stage from "@/components/Stage";
 import Work from "@/components/Work";
+import { getContent } from "@/lib/strapi";
 
-export default function Home() {
+/** Look for new text in Strapi at most once an hour. */
+export const revalidate = 3600;
+
+export default async function Home() {
+  const { person, about, jobs, services, skills } = await getContent();
   // start on the avatar right away instead of after the scripts
   preload("/avatar/avatar.glb", { as: "fetch", crossOrigin: "anonymous" });
   return (
@@ -19,12 +24,12 @@ export default function Home() {
       <Nav />
       <Stage />
       <main>
-        <Hero />
-        <About />
+        <Hero person={person} />
+        <About about={about} />
         <Work />
-        <Experience />
-        <Services />
-        <Contact />
+        <Experience jobs={jobs} />
+        <Services services={services} skills={skills} />
+        <Contact person={person} />
       </main>
     </>
   );

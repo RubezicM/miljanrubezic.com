@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
-import { person } from "@/content/site";
+import { showPreferences } from "vanilla-cookieconsent";
+import type { Content } from "@/lib/strapi";
 import { useTick } from "@/lib/useTick";
 import { celebrating } from "@/lib/world";
 import Hat from "./Hat";
@@ -9,7 +10,7 @@ import { useSunClaim } from "./useSunClaim";
 /** Seconds he keeps watching the dot when nothing happens to it. */
 const ATTENTION = 5;
 
-export default function Contact() {
+export default function Contact({ person }: Pick<Content, "person">) {
   const root = useRef<HTMLElement>(null);
   const stop = useRef<HTMLSpanElement>(null);
   const ring = useRef<HTMLElement>(null);
@@ -137,7 +138,14 @@ export default function Contact() {
             </a>
           </li>
         </ul>
-        <p>© {person.name}</p>
+        <p>
+          © {person.copyright}
+          {process.env.NEXT_PUBLIC_GA_ID && (
+            <button type="button" className="cookie-settings" onClick={showPreferences}>
+              Cookie settings
+            </button>
+          )}
+        </p>
       </div>
       <Hat />
     </section>

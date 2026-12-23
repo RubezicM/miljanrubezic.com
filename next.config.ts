@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const config: NextConfig = { distDir: process.env.NEXT_DIST_DIR || '.next', reactStrictMode: true, poweredByHeader: false, devIndicators: false, agentRules: false,
+const config: NextConfig = { distDir: process.env.NEXT_DIST_DIR || '.next', output: "standalone", reactStrictMode: true, poweredByHeader: false, devIndicators: false, agentRules: false,
   async headers() {
     return [
       {

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { services, skills } from "@/content/site";
+import type { Content } from "@/lib/strapi";
 import { useTick } from "@/lib/useTick";
 import { clamp, damp, pointerFresh, smooth } from "@/lib/world";
 import ServiceArt from "./ServiceArt";
@@ -16,7 +16,7 @@ const SIZES = [
 const sizeOf = (width: number) => (width < 660 ? 0 : width < 1040 ? 1 : 2);
 
 /** A page inside the page. Drag its edge and the services reflow like a real responsive layout. */
-export default function Services() {
+export default function Services({ services, skills }: Pick<Content, "services" | "skills">) {
   const root = useRef<HTMLElement>(null);
   const bay = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -123,7 +123,7 @@ export default function Services() {
             {services.map((s, i) => (
               <article key={s.title} onPointerEnter={() => !dragging && play(i)}>
                 <h3>{s.title}</h3>
-                <ServiceArt index={i} />
+                <ServiceArt title={s.title} index={i} />
                 <p>{s.text}</p>
               </article>
             ))}

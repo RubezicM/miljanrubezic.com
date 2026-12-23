@@ -1,13 +1,12 @@
 "use client";
 import { useRef } from "react";
-import { person } from "@/content/site";
+import type { Content } from "@/lib/strapi";
 import { useTick } from "@/lib/useTick";
 import { lerp, pointerFresh, stacked } from "@/lib/world";
 import { useSunClaim } from "./useSunClaim";
 
-const words = person.name.split(" ");
-
-export default function Hero() {
+export default function Hero({ person }: Pick<Content, "person">) {
+  const words = person.name.split(" ");
   const root = useRef<HTMLElement>(null);
   const last = useRef({ t: 0, scroll: 0 });
 
