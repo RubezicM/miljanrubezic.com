@@ -11,7 +11,7 @@ export default function Hero({ person }: Pick<Content, "person">) {
   const last = useRef({ t: 0, scroll: 0 });
 
   useTick((w) => {
-    if (w.scroll < w.h) w.mood = "idle";
+    if (w.scroll < w.h) w.mood = "smile";
   });
 
   // The sun hangs behind him and leans toward the cursor.

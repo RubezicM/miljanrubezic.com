@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = { distDir: process.env.NEXT_DIST_DIR || '.next', output: "standalone", reactStrictMode: true, poweredByHeader: false, devIndicators: false, agentRules: false,
+  watchOptions: { pollIntervalMs: 1000 }, // dev only: WSL misses file changes on Windows drives
   async headers() {
     return [
       {

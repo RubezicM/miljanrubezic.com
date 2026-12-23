@@ -263,7 +263,9 @@ html #cc-main {
   .jobs > ol > li { display: block; padding-left: 36px; }
   .jobs > ol > li > div { padding: 12px 0 0; }
   .job-years { position: static; font-size: 32px; }
-  .contact { justify-content: flex-start; padding-top: 11svh; }
+  /* dvh: fills the screen once the address bar is gone, so the links stay clear of him and the hat */
+  .contact { height: 100dvh; justify-content: flex-start; padding-top: 11svh; }
+  .hat { z-index: 3; } /* under the links, so they always win a tap */
   .contact h2 { font-size: min(30vw, 17svh); }
   .contact-row { margin-top: 18px; gap: 8px; }
 }

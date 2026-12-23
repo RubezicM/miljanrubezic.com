@@ -45,7 +45,8 @@ export default function Hat() {
     }
     const node = button.current;
     if (!node) return;
-    const here = hat.ready && node.parentElement!.getBoundingClientRect().top < w.h * 0.1;
+    // not 0: with the address bar hidden a phone screen is taller than the section, so its top never gets there
+    const here = hat.ready && node.parentElement!.getBoundingClientRect().top < w.h * 0.25;
     if (!here) since.current = Infinity;
     else if (since.current === Infinity) since.current = w.t + 1.2;
     const t = w.t - since.current;

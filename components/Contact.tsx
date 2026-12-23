@@ -8,7 +8,7 @@ import Hat from "./Hat";
 import { useSunClaim } from "./useSunClaim";
 
 /** Seconds he keeps watching the dot when nothing happens to it. */
-const ATTENTION = 5;
+const ATTENTION = 2;
 
 export default function Contact({ person }: Pick<Content, "person">) {
   const root = useRef<HTMLElement>(null);

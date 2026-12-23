@@ -21,7 +21,7 @@ const DAY = [
 function placeFor(w: World, dusk: boolean): Pose {
   if (!stacked(w)) return { x: w.w * 0.765, y: w.h * 0.42, head: Math.min(w.h * 0.36, w.w * 0.25), yaw: -0.12, dusk: +dusk };
   const short = dusk && w.h < 720;
-  return { x: w.w * 0.5, y: w.h * (short ? 0.73 : 0.64), head: Math.min(w.h * (short ? 0.19 : 0.23), w.w * 0.42), yaw: 0, dusk: +dusk };
+  return { x: w.w * 0.5, y: w.h * (short ? 0.73 : dusk ? 0.7 : 0.64), head: Math.min(w.h * (short ? 0.19 : 0.23), w.w * 0.42), yaw: 0, dusk: +dusk };
 }
 
 /**
@@ -95,7 +95,7 @@ export default function Stage() {
       w.reduced = motion.matches;
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerType === "touch" && e.type === "pointermove") return; // that's a scroll
+      if (e.pointerType === "touch") return; // a finger taps and scrolls, it isn't a cursor to follow
       w.pointer.x = e.clientX;
       w.pointer.y = e.clientY;
       w.pointer.lastMove = performance.now();
