@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next.js build output (.next-* covers custom NEXT_DIST_DIR folders)
+.next/
+.next-*/
+out/
+build/
+next-env.d.ts
+
+# typescript
+*.tsbuildinfo
+
+# env files and secrets
+.env*
+!.env.example
+*.pem
+
+# testing
+coverage/
+
+# logs
+*.log
+
+# deployment
+.vercel/
+
+# editor and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
