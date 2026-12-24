@@ -250,7 +250,12 @@ html #cc-main {
   .logo svg { width: 36px; height: 38px; }
   .hero { justify-content: flex-start; padding-top: 12svh; }
   .hero h1 { font-size: min(23.5vw, 17svh); }
+  /* lvh: one size, whether or not the address bar is showing */
+  .avatar { bottom: auto; height: 100lvh; }
   .avatar-still { top: auto; bottom: 0; left: 50%; height: 62svh; }
+  /* during the hero he belongs to the page, so the browser scrolls him together with the text */
+  .avatar.in-page, .avatar-still.in-page { position: absolute; }
+  .avatar-still.in-page { bottom: auto; top: calc(max(100svh, 540px) - 62svh); }
   .about { min-height: 0; padding: 8svh var(--pad) 13svh; }
   .about p { width: 100%; font-size: clamp(24px, 6.6vw, 46px); }
   .work { grid-template: auto auto auto auto / minmax(0, 1fr); row-gap: 12px; padding-top: 68px; }

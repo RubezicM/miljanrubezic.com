@@ -17,9 +17,10 @@ export default function Hero({ person }: Pick<Content, "person">) {
   // The sun hangs behind him and leans toward the cursor.
   useSunClaim(root, (w) => {
     const narrow = stacked(w);
-    const size = narrow ? Math.min(w.w * 0.86, w.h * 0.46) : Math.min(w.h * 0.74, w.w * 0.46);
+    const h = narrow ? root.current!.offsetHeight : w.h; // the screen grows when a phone hides its address bar, the hero doesn't
+    const size = narrow ? Math.min(w.w * 0.86, h * 0.46) : Math.min(w.h * 0.74, w.w * 0.46);
     const drift = w.reduced ? 0 : Math.sin(w.t * 0.5) * 14;
-    const rest = narrow ? { x: w.w * 0.5, y: w.h * 0.66 } : { x: w.w * 0.735, y: w.h * 0.46 };
+    const rest = narrow ? { x: w.w * 0.5, y: h * 0.66 } : { x: w.w * 0.735, y: w.h * 0.46 };
     const follow = pointerFresh(w) ? 0.3 : 0;
     // on phones he and the sun are part of the page: move it by exactly what was scrolled, so it can't lag behind him
     const up = narrow ? w.scroll : 0;
@@ -31,6 +32,7 @@ export default function Hero({ person }: Pick<Content, "person">) {
       size,
       color: "#ffc42e",
       layer: "back",
+      inPage: narrow,
       pull: 22,
       look: follow ? w.pointer : { x: w.w * (0.5 + Math.sin(w.t * 0.45) * 0.3), y: w.h * 0.45 },
     };

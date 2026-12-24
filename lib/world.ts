@@ -87,6 +87,8 @@ export type SunAim = {
   /** damping ratio: 1 settles without overshoot, lower swings past and back */
   calm?: number;
   look?: { x: number; y: number };
+  /** the page scrolls it, like the text around it; x and y are still where it is on screen */
+  inPage?: boolean;
 };
 
 /** Sections claim the sun in page order; the last one whose top has passed the trigger line wins. */

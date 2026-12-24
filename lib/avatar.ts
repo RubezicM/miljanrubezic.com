@@ -5,12 +5,25 @@ import { buildHat } from "./hat";
 import { ThumbsUp } from "./thumb";
 import { celebrating, clamp, damp, LANDING, type Mood, type World } from "./world";
 
-/** Where the head sits on screen, in CSS pixels. */
-export type Pose = { x: number; y: number; head: number; yaw: number; dusk: number };
+/** Where the head sits on the canvas, in CSS pixels. */
+export type Pose = {
+  x: number;
+  y: number;
+  head: number;
+  yaw: number;
+  dusk: number;
+  /** look straight at the visitor instead of at `world.look` */
+  ahead: boolean;
+  /** top of the canvas on screen; not 0 while it scrolls with the page */
+  top: number;
+  /** he dissolves over `fade` pixels and is gone at `edge` */
+  cut: { edge: number; fade: number } | null;
+};
 
 const HEAD_HEIGHT = 0.27; // metres, chin to crown
 const DEG = Math.PI / 180;
 const STREAM_INTERVAL = 0.06;
+const EYES_LEVEL = 5 * DEG; // the model's eyes rest a little high
 
 // How much of the look each bone takes on, and how quickly it follows.
 const CHAIN = [
@@ -23,6 +36,27 @@ const FACES: Record<Mood, Record<string, number>> = {
   idle: { browInnerUp: 0.25, browOuterUpLeft: 0.2, browOuterUpRight: 0.35, eyeSquintLeft: 0.15, eyeSquintRight: 0.15, mouthSmileLeft: 0.42, mouthSmileRight: 0.36 },
   smile: { browInnerUp: 0.45, browOuterUpLeft: 0.35, browOuterUpRight: 0.45, eyeSquintLeft: 0.12, eyeSquintRight: 0.12, cheekSquintLeft: 0.2, cheekSquintRight: 0.2, mouthSmileLeft: 0.8, mouthSmileRight: 0.76, jawOpen: 0.1 },
   happy: { browInnerUp: 0.7, browOuterUpLeft: 0.6, browOuterUpRight: 0.6, eyeSquintLeft: 0.2, eyeSquintRight: 0.2, cheekSquintLeft: 0.45, cheekSquintRight: 0.45, mouthSmileLeft: 1, mouthSmileRight: 1, jawOpen: 0.1 },
+};
+
+/** Drawn over the finished picture: fades him out toward an edge. In here because a CSS mask on a live canvas flickers on phones. */
+const buildCut = () => {
+  const cut = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { edge: { value: 2 }, fade: { value: 1 } }, // in canvas heights, from the top
+      vertexShader: "varying float down; void main() { down = 1.0 - uv.y; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: "uniform float edge; uniform float fade; varying float down; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, clamp((edge - down) / fade, 0.0, 1.0)); }",
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.ZeroFactor,
+      blendDst: THREE.SrcAlphaFactor,
+    }),
+  );
+  cut.frustumCulled = false;
+  cut.renderOrder = 1000;
+  return cut;
 };
 
 const softClamp = (v: number, max: number) => max * Math.tanh(v / max);
@@ -49,10 +83,13 @@ export class AvatarStage {
   private power = 0;
   private slot = new THREE.Group(); // rests on his head
   private hat = buildHat();
+  private cut = buildCut();
   private thumb: ThumbsUp | null = null;
   private lift = { v: 0, speed: 0 }; // how far the thumb is up
   private cleared = true;
   private distance = 6;
+  private w = 1;
+  private h = 1;
   ready = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -71,7 +108,7 @@ export class AvatarStage {
     this.light.shadow.bias = -0.0015;
     this.light.shadow.normalBias = 0.02;
     this.light.shadow.radius = 6;
-    this.scene.add(this.rig, this.light, this.light.target, this.rim, this.rim.target);
+    this.scene.add(this.rig, this.light, this.light.target, this.rim, this.rim.target, this.cut);
   }
 
   async load() {
@@ -121,7 +158,11 @@ export class AvatarStage {
   sharpness = 2;
 
   resize(w: number, h: number) {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.sharpness));
+    const ratio = Math.min(window.devicePixelRatio, this.sharpness);
+    if (w === this.w && h === this.h && ratio === this.renderer.getPixelRatio()) return; // resizing wipes the canvas
+    this.w = w;
+    this.h = h;
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -129,8 +170,8 @@ export class AvatarStage {
   }
 
   /** Metres per CSS pixel on the plane the avatar stands on. */
-  private unit(h: number) {
-    return (2 * Math.tan((this.camera.fov * DEG) / 2) * this.distance) / h;
+  private unit() {
+    return (2 * Math.tan((this.camera.fov * DEG) / 2) * this.distance) / this.h;
   }
 
   private headPos = new THREE.Vector3();
@@ -158,13 +199,13 @@ export class AvatarStage {
     const party = this.dress(w);
     let scale = 1;
     if (pose) {
-      const u = this.unit(w.h);
+      const u = this.unit();
       scale = (pose.head * u) / HEAD_HEIGHT;
       this.rig.scale.setScalar(scale);
       this.rig.rotation.y = pose.yaw;
-      this.rig.position.set((pose.x - w.w / 2) * u, (w.h / 2 - pose.y) * u - 1.72 * scale, 0);
+      this.rig.position.set((pose.x - this.w / 2) * u, (this.h / 2 - pose.y) * u - 1.72 * scale, 0);
       // what he looks at floats in front of the face
-      this.lookPos.set((w.look.x - w.w / 2) * u, (w.h / 2 - w.look.y) * u, 0.62 * scale);
+      this.lookPos.set((w.look.x - this.w / 2) * u, (this.h / 2 - (w.look.y - pose.top)) * u, 0.62 * scale);
     } else {
       this.rig.scale.setScalar(1);
       this.rig.rotation.y = 0;
@@ -178,9 +219,9 @@ export class AvatarStage {
     this.rig.updateMatrixWorld(true);
     this.head.getWorldPosition(this.headPos);
     this.headPos.y += 0.09 * scale;
-    this.look(w, scale, party);
+    this.look(w, scale, party, pose?.ahead ?? false);
     this.thumb?.apply(this.rig, this.lift.v);
-    if (pose) this.locate(w);
+    if (pose) this.locate(w, pose.top);
     this.express(w);
 
     // Daylight: a soft room, one key light from where he is looking, a rim from behind.
@@ -204,7 +245,14 @@ export class AvatarStage {
     this.scene.environmentIntensity = 0.72 * this.power;
 
     if (pose) {
+      this.cut.visible = !!pose.cut;
+      if (pose.cut) {
+        const { edge, fade } = (this.cut.material as THREE.ShaderMaterial).uniforms;
+        edge.value = pose.cut.edge / this.h;
+        fade.value = pose.cut.fade / this.h;
+      }
       this.renderer.render(this.scene, this.camera);
+      this.cut.visible = false; // not in the pixel stream
       this.cleared = false;
     } else if (!this.cleared) {
       this.renderer.clear();
@@ -236,17 +284,17 @@ export class AvatarStage {
   }
 
   /** Tell the page where his face and the hat are. */
-  private locate(w: World) {
+  private locate(w: World, top: number) {
     const px = (p: THREE.Vector3) => {
       p.project(this.camera);
-      return { x: ((p.x + 1) / 2) * w.w, y: ((1 - p.y) / 2) * w.h };
+      return { x: ((p.x + 1) / 2) * this.w, y: ((1 - p.y) / 2) * this.h + top };
     };
     const at = px(this.slot.localToWorld(this.dir.set(0, 0, 0)));
     const side = px(this.slot.localToWorld(this.dir.set(0, 0.1, 0)));
     const tall = Math.hypot(side.x - at.x, side.y - at.y);
     // the height shrinks as he nods, so take the size from the rig instead
     const depth = this.camera.position.z - this.slot.localToWorld(this.dir.set(0, 0, 0)).z;
-    w.hat.size = (this.rig.scale.x * w.h) / (2 * Math.tan((this.camera.fov * DEG) / 2) * depth);
+    w.hat.size = (this.rig.scale.x * this.h) / (2 * Math.tan((this.camera.fov * DEG) / 2) * depth);
     w.hat.roll = tall > 1 ? Math.atan2(side.x - at.x, at.y - side.y) : 0;
     w.hat.x = at.x;
     w.hat.y = at.y;
@@ -255,13 +303,13 @@ export class AvatarStage {
   }
 
   /** Turn eyes, head, neck and chest toward the look point, on top of the idle animation. */
-  private look(w: World, scale: number, party: { nod: number; tilt: number }) {
+  private look(w: World, scale: number, party: { nod: number; tilt: number }, ahead: boolean) {
     this.rig.getWorldQuaternion(this.rootQ);
     this.dir.subVectors(this.lookPos, this.headPos).divideScalar(scale);
     this.dir.applyQuaternion(this.offset.copy(this.rootQ).invert());
     const z = Math.max(this.dir.z, 0.3);
-    const yaw = Math.atan2(this.dir.x, z);
-    const pitch = -Math.atan2(this.dir.y, Math.hypot(this.dir.x, z));
+    const yaw = ahead ? 0 : Math.atan2(this.dir.x, z);
+    const pitch = ahead ? 0 : -Math.atan2(this.dir.y, Math.hypot(this.dir.x, z));
     const on = w.reduced ? 0.35 : 1;
 
     // The mixer skips bones whose value didn't change, so undo last frame's offset ourselves.
@@ -284,7 +332,7 @@ export class AvatarStage {
 
     // eyes lead, head follows
     this.eyeLook.yaw = damp(this.eyeLook.yaw, softClamp(yaw * 0.6, 17 * DEG), 14, w.dt);
-    this.eyeLook.pitch = damp(this.eyeLook.pitch, softClamp(pitch * 0.6, 11 * DEG), 14, w.dt);
+    this.eyeLook.pitch = damp(this.eyeLook.pitch, ahead ? EYES_LEVEL : softClamp(pitch * 0.6, 11 * DEG), 14, w.dt);
     this.euler.set(this.eyeLook.pitch, this.eyeLook.yaw, 0);
     this.offset.setFromEuler(this.euler);
     for (const e of this.eyes) e.bone.quaternion.copy(e.rest).premultiply(this.offset);

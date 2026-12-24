@@ -18,25 +18,32 @@ const DAY = [
 ];
 
 /** Where he stands when he is on stage. */
-function placeFor(w: World, dusk: boolean): Pose {
-  if (!stacked(w)) return { x: w.w * 0.765, y: w.h * 0.42, head: Math.min(w.h * 0.36, w.w * 0.25), yaw: -0.12, dusk: +dusk };
-  const short = dusk && w.h < 720;
-  return { x: w.w * 0.5, y: w.h * (short ? 0.73 : dusk ? 0.7 : 0.64), head: Math.min(w.h * (short ? 0.19 : 0.23), w.w * 0.42), yaw: 0, dusk: +dusk };
+function placeFor(w: World, dusk: boolean, h = w.h): Pose {
+  const rest = { dusk: +dusk, ahead: false, top: 0, cut: null };
+  if (!stacked(w)) return { ...rest, x: w.w * 0.765, y: w.h * 0.42, head: Math.min(w.h * 0.36, w.w * 0.25), yaw: -0.12 };
+  const short = dusk && h < 720;
+  const ahead = !w.hat.glance; // on phones he looks at you, not at the dot
+  return { ...rest, ahead, x: w.w * 0.5, y: h * (short ? 0.73 : dusk ? 0.7 : 0.64), head: Math.min(h * (short ? 0.19 : 0.23), w.w * 0.42), yaw: 0 };
 }
 
 /**
  * He stands beside the hero and about text, sinks out of frame before the next section arrives
- * (on phones he simply scrolls away with the hero),
+ * (on phones he is part of the hero and the page scrolls him away),
  * and rises again for contact (later on phones, where the contact links pass through his spot first).
  */
-function poseFor(w: World, next: HTMLElement, contact: HTMLElement): Pose | null {
+function poseFor(w: World, hero: HTMLElement, next: HTMLElement, contact: HTMLElement): Pose | null {
   const c = contact.getBoundingClientRect().top / w.h;
   if (c < 1) {
     const place = placeFor(w, true);
     return { ...place, y: place.y + (1 - smooth(stacked(w) ? (0.65 - c) / 0.65 : 1 - c)) * w.h * 0.95 };
   }
+  if (stacked(w)) {
+    const h = hero.offsetHeight; // not the screen: that grows when the address bar hides
+    if (w.scroll >= h) return null;
+    // his shirt dissolves where the hero ends, so it never sits behind the about text
+    return { ...placeFor(w, false, h), top: -w.scroll, cut: { edge: h, fade: clamp(w.scroll, 1, h * 0.11) } };
+  }
   const place = placeFor(w, false);
-  if (stacked(w)) return w.scroll < w.h ? { ...place, y: place.y - w.scroll } : null;
   const leave = smooth((1.02 - next.getBoundingClientRect().top / w.h) / 0.5);
   return leave < 1 ? { ...place, y: place.y + leave * w.h * 0.95 } : null;
 }
@@ -76,7 +83,6 @@ export default function Stage() {
     let alive = true;
     let frame = 0;
     let painted = "";
-    let masked = "";
     const nav = document.querySelector<HTMLElement>(".nav")!;
     const css = getComputedStyle(document.documentElement);
     const morning = rgb(css.getPropertyValue("--morning").trim());
@@ -89,7 +95,7 @@ export default function Stage() {
     const resize = () => {
       w.w = document.documentElement.clientWidth;
       w.h = window.innerHeight;
-      avatar?.resize(w.w, w.h);
+      avatar?.resize(el.clientWidth, el.clientHeight);
     };
     const setMotion = () => {
       w.reduced = motion.matches;
@@ -118,7 +124,7 @@ export default function Stage() {
         if (!alive) return;
         if (!document.createElement("canvas").getContext("webgl2")) throw new Error("no WebGL");
         avatar = new AvatarStage(el);
-        avatar.resize(w.w, w.h);
+        avatar.resize(el.clientWidth, el.clientHeight);
         await avatar.load();
       })
       .catch(() => {
@@ -141,6 +147,7 @@ export default function Stage() {
     };
     const giveUp = setTimeout(begin, MAX_WAIT);
 
+    let inPage = false;
     const removeSun = addTick(() => {
       const sun = w.sun;
       const node = disc.current!;
@@ -178,13 +185,15 @@ export default function Stage() {
           const to = rgb(aim.color);
           sun.rgb = sun.rgb.map((v, i) => damp(v, to[i], w.reduced ? 1000 : 9, w.dt)) as typeof sun.rgb;
           node.style.zIndex = LAYERS[aim.layer];
+          inPage = !!aim.inPage;
           const look = aim.look ?? aim;
           w.look.x = damp(w.look.x, look.x, 12, w.dt);
           w.look.y = damp(w.look.y, look.y, 12, w.dt);
         }
       }
       node.style.backgroundColor = `rgb(${sun.rgb.map(Math.round).join(" ")})`;
-      node.style.transform = `translate3d(${sun.x.toFixed(2)}px,${sun.y.toFixed(2)}px,0) scale(${(sun.size / DISC).toFixed(4)})`;
+      node.style.position = inPage ? "absolute" : "";
+      node.style.transform = `translate3d(${sun.x.toFixed(2)}px,${(sun.y + (inPage ? w.scroll : 0)).toFixed(2)}px,0) scale(${(sun.size / DISC).toFixed(4)})`;
     }, 50);
 
     // Big type casts a soft shadow away from the light.
@@ -199,24 +208,19 @@ export default function Stage() {
     }, 60);
 
     const removeAvatar = addTick(() => {
-      const pose = poseFor(w, next, contact);
+      const pose = poseFor(w, hero, next, contact);
+      if (avatar?.ready && pose && w.started) pace(avatar); // before drawing: a resize wipes the canvas
+      if (pose) el.classList.toggle("in-page", !!pose.cut);
       avatar?.render(w, pose);
-      // On phones his shirt dissolves where the hero ends, so it never sits behind the about text.
-      let mask = "";
-      const fade = Math.round(Math.min(w.scroll, w.h * 0.11));
-      if (pose && !pose.dusk && stacked(w) && fade > 0) {
-        const edge = Math.round(hero.getBoundingClientRect().bottom);
-        mask = `linear-gradient(#000 ${edge - fade}px, transparent ${edge}px)`;
-      }
-      if (mask !== masked) {
-        el.style.maskImage = masked = mask;
-        // the still picture moves by itself and ends exactly at that edge
-        if (still.current) still.current.style.maskImage = mask && `linear-gradient(#000 calc(100% - ${fade}px), transparent)`;
-      }
-      if (avatar?.ready && pose && w.started) pace(avatar);
       if (still.current) {
-        still.current.style.visibility = pose ? "visible" : "hidden";
-        if (pose) still.current.style.transform = `translateY(${(pose.y - placeFor(w, !!pose.dusk).y).toFixed(1)}px)`;
+        const style = still.current.style;
+        style.visibility = pose ? "visible" : "hidden";
+        if (pose) {
+          still.current.classList.toggle("in-page", !!pose.cut);
+          style.transform = pose.cut ? "" : `translateY(${(pose.y - placeFor(w, !!pose.dusk).y).toFixed(1)}px)`;
+          // the still picture ends exactly at the edge
+          style.maskImage = pose.cut ? `linear-gradient(#000 calc(100% - ${pose.cut.fade.toFixed()}px), transparent)` : "";
+        }
       }
       // one background for the whole page: each colour melts into the next as its section comes up, so there are no edges
       let sky = morning;
@@ -243,11 +247,11 @@ export default function Stage() {
       const ratio = Math.min(window.devicePixelRatio, a.sharpness);
       if (slow.before && average > slow.before * 0.9) {
         a.sharpness = Math.min(2, a.sharpness / 0.75);
-        a.resize(w.w, w.h);
+        a.resize(el.clientWidth, el.clientHeight);
         slow.done = true;
       } else if (average > 22 && ratio > 1) {
         a.sharpness = Math.max(1, ratio * 0.75);
-        a.resize(w.w, w.h);
+        a.resize(el.clientWidth, el.clientHeight);
         slow = { sum: 0, n: 0, before: average, done: false };
       } else slow = { sum: 0, n: 0, before: 0, done: false };
     };
